@@ -2,7 +2,7 @@ import { Card } from "@/shared/components/Card";
 import { AnimatedNumber } from "@/shared/motion/AnimatedNumber";
 import { MapView } from "@/shared/map/MapView";
 import type { Point, ScenarioConfig } from "@/shared/types/domain";
-import type { Metrics } from "../data/comparison";
+import type { Metrics } from "../services/results.service";
 
 type Props = { title: string; color: string; config: ScenarioConfig; metrics: Metrics & { routes: Point[][] } };
 
