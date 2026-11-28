@@ -1,52 +1,56 @@
 "use client";
 
-import { FormInput } from "@/shared/components/FormInput";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { useState } from "react";
 import { labelOf, MODALITY, SIZE_CLASS } from "@/features/catalogs/config/catalogs";
 import type { MissionData } from "../hooks/useMission";
 import type { MissionForm } from "../hooks/useMissionForm";
-import { EquipmentCheck } from "./EquipmentCheck";
+import { fleetKey } from "../services/fleet";
+import { Stepper } from "./Stepper";
 
 export function FleetPanel({ data, form }: { data: MissionData; form: MissionForm }) {
+  const [openId, setOpenId] = useState(data.drones[0]?.id ?? "");
+
   return (
-    <section aria-label="Flota" className="flex flex-col gap-3">
-      <FormInput label="Cantidad de drones" value={form.params.drones} error={form.errors.drones} onChange={(v) => form.setParam("drones", v)} />
-      <p className="text-xs text-ra-mut">El algoritmo decide qué tipo de dron y de cámara lleva cada uno entre los que marques.</p>
-
+    <section aria-label="Flota" className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between">
-        <h3 className="text-xs font-medium text-ra-mut">Drones disponibles</h3>
-        <span className="font-mono text-xs font-medium text-ra-teal">{form.droneIds.length} de {data.drones.length}</span>
+        <h3 className="text-xs font-medium text-ra-mut">Flota</h3>
+        <span aria-live="polite" className="font-mono text-xs font-medium text-ra-teal">{form.total} {form.total === 1 ? "dron" : "drones"}</span>
       </div>
-      <ul className="flex flex-col gap-1.5">
-        {data.drones.map((drone) => (
-          <li key={drone.id}>
-            <EquipmentCheck
-              name={drone.name}
-              detail={`${labelOf(SIZE_CLASS, drone.sizeClass)} · ${drone.batteryWh} Wh · ${drone.vMax} m/s · alcance ${drone.displacementRangeKm.toFixed(1)} km`}
-              checked={form.droneIds.includes(drone.id)}
-              onToggle={() => form.toggleDrone(drone.id)}
-            />
-          </li>
-        ))}
+      <ul className="divide-y divide-ra-line rounded-lg border border-ra-line">
+        {data.drones.map((drone) => {
+          const open = drone.id === openId;
+          const subtotal = data.cameras.reduce((sum, camera) => sum + (form.fleet[fleetKey(drone.id, camera.id)] ?? 0), 0);
+          const Chevron = open ? ChevronDown : ChevronRight;
+          return (
+            <li key={drone.id}>
+              <button type="button" aria-expanded={open} onClick={() => setOpenId(open ? "" : drone.id)} className="flex w-full cursor-pointer items-center gap-2 px-2.5 py-2.5 text-left">
+                <Chevron className="size-4 shrink-0 text-ra-mut" aria-hidden="true" />
+                <span className="flex-1 text-[13px] font-medium">{drone.name}</span>
+                <span className={`font-mono text-xs ${subtotal ? "" : "text-ra-mut"}`}>{subtotal}</span>
+              </button>
+              {open ? (
+                <div className="ra-appear flex flex-col gap-2 pb-3 pl-8 pr-2.5">
+                  <p className="font-mono text-[11px] text-ra-mut">
+                    {labelOf(SIZE_CLASS, drone.sizeClass)} · {drone.batteryWh} Wh · {drone.vMin}–{drone.vMax} m/s · {drone.hMin}–{drone.hMax} m
+                  </p>
+                  {data.cameras.map((camera) => (
+                    <div key={camera.id} className="flex items-center justify-between gap-2">
+                      <span className="flex flex-col text-[13px]" title={`FOV ${camera.fovDeg.toFixed(0)}° · ${camera.widthPx} px`}>
+                        {camera.name}
+                        <span className="font-mono text-[11px] text-ra-mut">{labelOf(MODALITY, camera.modality)} · {camera.widthPx} px</span>
+                      </span>
+                      <Stepper label={`${drone.name} con ${camera.name}`} value={form.fleet[fleetKey(drone.id, camera.id)] ?? 0} onChange={(count) => form.setCount(drone.id, camera.id, count)} />
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
-      {form.errors.droneTypes ? <p role="alert" className="text-xs text-ra-red">{form.errors.droneTypes}</p> : null}
-
-      <div className="flex items-baseline justify-between">
-        <h3 className="text-xs font-medium text-ra-mut">Cámaras disponibles</h3>
-        <span className="font-mono text-xs font-medium text-ra-teal">{form.cameraIds.length} de {data.cameras.length}</span>
-      </div>
-      <ul className="flex flex-col gap-1.5">
-        {data.cameras.map((camera) => (
-          <li key={camera.id}>
-            <EquipmentCheck
-              name={camera.name}
-              detail={`${labelOf(MODALITY, camera.modality)} · ${camera.widthPx} px · FOV ${camera.fovDeg.toFixed(0)}° · f ${camera.focalLengthMm.toFixed(1)} mm`}
-              checked={form.cameraIds.includes(camera.id)}
-              onToggle={() => form.toggleCamera(camera.id)}
-            />
-          </li>
-        ))}
-      </ul>
-      {form.errors.cameraTypes ? <p role="alert" className="text-xs text-ra-red">{form.errors.cameraTypes}</p> : null}
+      {form.errors.drones ? <p role="alert" className="text-xs text-ra-red">{form.errors.drones}</p> : null}
+      <p className="text-xs text-ra-mut">El algoritmo decide qué modelo y qué cámara lleva cada dron entre los que tengan cantidad mayor que 0.</p>
     </section>
   );
 }

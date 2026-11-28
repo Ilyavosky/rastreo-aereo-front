@@ -6,19 +6,16 @@ import { createRun } from "@/features/runs/services/run.service";
 import { ensureScenarioId, selectScenario } from "@/features/scenarios/services/scenario.service";
 import { validateWithYup, type FieldErrors } from "@/shared/lib/validation";
 import { missionSchema } from "../schemas/mission.schema";
-import { DEFAULT_CAMERA_TYPES, DEFAULT_DRONE_TYPES, DEFAULT_PARAMS, type ParamKey } from "../services/mission.rules";
+import { defaultFleet, fleetKey, fleetSelection } from "../services/fleet";
+import { DEFAULT_PARAMS, type ParamKey } from "../services/mission.rules";
 import type { MissionData } from "./useMission";
-
-const firstIds = (items: { id: string }[], count: number) => items.slice(0, count).map((item) => item.id);
-const toggled = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]);
 
 export function useMissionForm(data: MissionData) {
   const router = useRouter();
   const [source, setSource] = useState(data);
   const [scenarioId, setScenarioId] = useState(data.selected.id);
   const [personId, setPersonId] = useState(data.persons[0]?.id ?? "");
-  const [droneIds, setDroneIds] = useState(() => firstIds(data.drones, DEFAULT_DRONE_TYPES));
-  const [cameraIds, setCameraIds] = useState(() => firstIds(data.cameras, DEFAULT_CAMERA_TYPES));
+  const [fleet, setFleet] = useState(() => defaultFleet(data.drones, data.cameras));
   const [params, setParams] = useState(DEFAULT_PARAMS);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState("");
@@ -31,6 +28,7 @@ export function useMissionForm(data: MissionData) {
   }
 
   const scenario = data.scenarios.find((s) => s.id === scenarioId) ?? data.selected;
+  const selection = fleetSelection(fleet, data.drones, data.cameras);
 
   const clear = (key: string) => {
     setErrors((e) => ({ ...e, [key]: "" }));
@@ -38,12 +36,7 @@ export function useMissionForm(data: MissionData) {
   };
 
   const start = async () => {
-    const result = await validateWithYup(missionSchema, {
-      personId,
-      droneTypes: droneIds.length,
-      cameraTypes: cameraIds.length,
-      ...params,
-    });
+    const result = await validateWithYup(missionSchema, { personId, drones: selection.total, ...params });
     if (!result.ok) return setErrors(result.errors);
     setStarting(true);
     setFailure("");
@@ -52,8 +45,8 @@ export function useMissionForm(data: MissionData) {
       const id = await createRun({
         scenarioId: await ensureScenarioId(scenario),
         personId: Number(v.personId),
-        droneIds: droneIds.map(Number),
-        cameraIds: cameraIds.map(Number),
+        droneIds: selection.droneIds.map(Number),
+        cameraIds: selection.cameraIds.map(Number),
         drones: v.drones,
         points: v.points,
         population: v.population,
@@ -78,11 +71,9 @@ export function useMissionForm(data: MissionData) {
     setScenario: (id: string) => (setScenarioId(id), selectScenario(id)),
     personId,
     setPersonId: (id: string) => (setPersonId(id), clear("personId")),
-    droneIds,
-    cameraIds,
-    toggleDrone: (id: string) => (setDroneIds((ids) => toggled(ids, id)), clear("droneTypes")),
-    toggleCamera: (id: string) => (setCameraIds((ids) => toggled(ids, id)), clear("cameraTypes")),
-    total: Number(params.drones) > 0 ? Math.floor(Number(params.drones)) : 0,
+    fleet,
+    total: selection.total,
+    setCount: (droneId: string, cameraId: string, count: number) => (setFleet((f) => ({ ...f, [fleetKey(droneId, cameraId)]: count })), clear("drones")),
     params,
     setParam: (key: ParamKey, value: string) => (setParams((p) => ({ ...p, [key]: value })), clear(key)),
     errors,
