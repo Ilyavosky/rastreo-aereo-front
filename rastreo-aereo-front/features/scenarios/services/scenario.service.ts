@@ -1,45 +1,73 @@
-import { delay } from "@/shared/lib/delay";
-import { createStore, newId } from "@/shared/lib/store";
+import { api } from "@/shared/api/client";
+import {
+  configToApi,
+  scenarioFromApi,
+  templateFromApi,
+  TEMPLATE_PREFIX,
+  type ApiScenario,
+  type ApiTemplate,
+} from "@/shared/api/mappers";
+import { createStore } from "@/shared/lib/store";
 import type { Scenario, ScenarioConfig } from "@/shared/types/domain";
 import { TEMPLATES } from "../data/templates";
 
-const saved = createStore<Scenario[]>("ra.scenarios", []);
-const selected = createStore<string>("ra.selectedScenario", TEMPLATES[0].id);
-
-const all = () => [...TEMPLATES, ...saved.read()];
+const selected = createStore<string>("ra.selectedScenario", "");
 
 export const selectScenario = (id: string) => selected.write(id);
 
+async function listTemplates() {
+  const remote = await api<ApiTemplate[]>("/templates");
+  return [...remote.map(templateFromApi), ...TEMPLATES];
+}
+
+async function listSaved() {
+  const rows = await api<ApiScenario[]>("/scenarios");
+  return rows.map(scenarioFromApi);
+}
+
 export async function listScenarios() {
-  await delay();
-  return all();
+  const [templates, saved] = await Promise.all([listTemplates(), listSaved()]);
+  return [...templates, ...saved];
+}
+
+export function pickSelected(scenarios: Scenario[]) {
+  return scenarios.find((item) => item.id === selected.read()) ?? scenarios.find((item) => item.isTemplate) ?? scenarios[0];
 }
 
 export async function getScenario(id: string) {
-  await delay();
-  const found = all().find((item) => item.id === id);
-  if (!found) throw new Error("El escenario no existe");
-  return found;
+  const local = TEMPLATES.find((item) => item.id === id);
+  if (local) return local;
+  if (id.startsWith(TEMPLATE_PREFIX)) {
+    return templateFromApi(await api<ApiTemplate>(`/templates/${id.slice(TEMPLATE_PREFIX.length)}`));
+  }
+  return scenarioFromApi(await api<ApiScenario>(`/scenarios/${id}`));
 }
 
-export async function getSelectedScenario() {
-  await delay();
-  return all().find((item) => item.id === selected.read()) ?? TEMPLATES[0];
+async function persist(input: { id?: string; name: string; config: ScenarioConfig }) {
+  const body = { name: input.name, config: configToApi(input.config) };
+  const saved = input.id
+    ? await api<ApiScenario>(`/scenarios/${input.id}`, { method: "PUT", body })
+    : await api<ApiScenario>("/scenarios", { method: "POST", body });
+  return scenarioFromApi(saved);
 }
 
 export async function saveScenario(input: { id?: string; name: string; config: ScenarioConfig }) {
-  await delay(500);
-  const others = saved.read().filter((item) => item.id !== input.id);
-  const own = saved.read().find((item) => item.id === input.id);
-  const duplicated = all().some((item) => item.id !== own?.id && item.name.toLowerCase() === input.name.toLowerCase());
-  if (duplicated) throw new Error("Ya existe un escenario con ese nombre");
-  const scenario: Scenario = { id: own?.id ?? newId(), name: input.name, isTemplate: false, config: input.config };
-  saved.write([...others, scenario]);
-  return scenario;
+  const templates = await listTemplates();
+  if (templates.some((item) => item.name.toLowerCase() === input.name.toLowerCase())) {
+    throw new Error("Ya existe un escenario con ese nombre");
+  }
+  return persist(input);
 }
 
 export async function deleteScenario(id: string) {
-  await delay(400);
-  saved.write(saved.read().filter((item) => item.id !== id));
-  if (selected.read() === id) selected.write(TEMPLATES[0].id);
+  await api(`/scenarios/${id}`, { method: "DELETE" });
+  if (selected.read() === id) selected.write("");
+}
+
+export async function ensureScenarioId(scenario: Scenario) {
+  if (!scenario.isTemplate) return Number(scenario.id);
+  const existing = (await listSaved()).find((item) => item.name === scenario.name);
+  if (existing) return Number(existing.id);
+  const created = await persist({ name: scenario.name, config: scenario.config });
+  return Number(created.id);
 }
