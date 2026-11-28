@@ -3,14 +3,16 @@
 import { useEffect, useState } from "react";
 import { useResource } from "@/shared/lib/useResource";
 import { deleteRun, listRuns } from "../services/run.service";
+import { isActive } from "../services/run.rules";
 import type { RunStatus } from "../services/run.types";
 
 export function useRuns() {
   const resource = useResource(listRuns);
   const [filter, setFilter] = useState<RunStatus | "all">("all");
   const [deletingId, setDeletingId] = useState<string>();
+  const [deleteError, setDeleteError] = useState("");
   const { data, reload } = resource;
-  const hasLive = data?.some((run) => run.status === "running" && run.startedAt);
+  const hasLive = data?.some(isActive);
 
   useEffect(() => {
     if (!hasLive) return;
@@ -20,9 +22,15 @@ export function useRuns() {
 
   const remove = async (id: string) => {
     setDeletingId(id);
-    await deleteRun(id);
-    setDeletingId(undefined);
-    reload();
+    setDeleteError("");
+    try {
+      await deleteRun(id);
+      reload();
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : "No se pudo eliminar la corrida");
+    } finally {
+      setDeletingId(undefined);
+    }
   };
 
   return {
@@ -31,6 +39,7 @@ export function useRuns() {
     setFilter,
     visible: data?.filter((run) => filter === "all" || run.status === filter) ?? [],
     deletingId,
+    deleteError,
     remove,
   };
 }

@@ -12,28 +12,36 @@ import { previewRoutes } from "@/shared/map/previewRoutes";
 import { SquareFit } from "@/shared/map/SquareFit";
 import { useMapView } from "@/shared/map/useMapView";
 import { Map3D } from "@/shared/map3d/Map3D";
-import { CONVERGENCE } from "../data/convergence";
 import { useRunProgress } from "../hooks/useRunProgress";
-import { progressOf, STATUS_LABEL } from "../services/run.rules";
-import { ConvergenceCard } from "./ConvergenceCard";
+import { isActive, progressOf, STATUS_LABEL } from "../services/run.rules";
+import type { Generation } from "../services/run.types";
+import { ConvergenceCard, type Series } from "./ConvergenceCard";
 import { RunProgressSkeleton } from "./RunProgressSkeleton";
 
 const FLIGHT_SECONDS: number[] = [];
 
+const seriesOf = (generations: Generation[]): Series[] => [
+  { key: "rde", label: "Mejor R_de (%)", color: "#3ccfb4", digits: 1, values: generations.map((g) => g.bestRde) },
+  { key: "time", label: "Mejor tiempo (min)", color: "#5aa9ff", digits: 1, values: generations.map((g) => g.bestTime) },
+  { key: "energy", label: "Mejor energía (Wh)", color: "#f2c14e", digits: 1, values: generations.map((g) => g.bestEnergy) },
+  { key: "hv", label: "Hipervolumen", color: "#ff7a45", digits: 2, values: generations.map((g) => g.hypervolume) },
+];
+
 export function RunProgressView({ id }: { id: string }) {
-  const { run, error, isLoading, reload, cancel, isCancelling } = useRunProgress(id);
+  const { run, generations, error, isLoading, reload, cancel, cancelError, isCancelling } = useRunProgress(id);
   const { isRelief } = useMapView();
   const config = run?.scenario;
   const drones = run?.drones ?? 0;
   const points = run?.points ?? 0;
   const routes = useMemo(() => (config ? previewRoutes(config, drones, points) : []), [config, drones, points]);
+  const series = useMemo(() => seriesOf(generations), [generations]);
   if (error) return <ErrorState message={error} onRetry={reload} />;
   if (isLoading || !run) return <RunProgressSkeleton />;
   if (run.status === "failed") return <ErrorState message={run.error ?? "La corrida falló"} />;
 
   const percent = progressOf(run);
-  const fraction = run.generation / run.generations;
-  const running = run.status === "running";
+  const running = isActive(run);
+  const feasible = generations.at(-1)?.nFeasible ?? 0;
 
   return (
     <div className="grid flex-1 gap-5 p-5 lg:grid-cols-[1fr_420px]">
@@ -61,27 +69,31 @@ export function RunProgressView({ id }: { id: string }) {
           </div>
           <p className="text-xs text-ra-mut">La búsqueda llega hasta 90 %; el resto son las líneas base (cuadrícula y azar).</p>
         </Card>
+        {cancelError ? <p role="alert" className="text-xs text-ra-red">{cancelError}</p> : null}
         <Card className="flex flex-1 flex-col items-center gap-2 p-3">
           <div className="flex w-full justify-end">
             <MapViewToggle />
           </div>
-          {isRelief ? (
-            <Map3D config={run.scenario} routes={routes} flightSeconds={FLIGHT_SECONDS} flying={running} />
+          {run.scenario ? (
+            isRelief ? (
+              <Map3D config={run.scenario} routes={routes} flightSeconds={FLIGHT_SECONDS} flying={running} />
+            ) : (
+              <SquareFit>
+                <MapView config={run.scenario} routes={routes} faint waypoints flying={running} />
+              </SquareFit>
+            )
           ) : (
-            <SquareFit>
-              <MapView config={run.scenario} routes={routes} faint waypoints flying={running} />
-            </SquareFit>
+            <p className="p-6 text-sm text-ra-mut">El escenario de esta corrida ya no existe.</p>
           )}
-          <p className="text-[11px] text-ra-mut">Vista previa ilustrativa (la API actual entrega rutas al terminar)</p>
+          <p className="text-[11px] text-ra-mut">Vista previa ilustrativa: las rutas reales se entregan al terminar la corrida.</p>
         </Card>
       </div>
       <div className="ra-stagger flex flex-col gap-3">
-        {CONVERGENCE.map((series) => <ConvergenceCard key={series.key} series={series} fraction={fraction} />)}
+        {series.map((item) => <ConvergenceCard key={item.key} series={item} />)}
         <Card className="flex justify-between p-3.5">
           <span className="text-xs font-medium text-ra-mut">Soluciones factibles</span>
-          <span className="font-mono text-sm font-medium">{Math.round(run.population * Math.min(52 / 60, fraction * 1.34))} / {run.population}</span>
+          <span className="font-mono text-sm font-medium">{feasible} / {run.population}</span>
         </Card>
-        <p className="text-[11px] text-ra-mut">Valores de convergencia de ejemplo.</p>
       </div>
     </div>
   );

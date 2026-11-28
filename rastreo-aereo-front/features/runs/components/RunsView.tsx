@@ -36,7 +36,8 @@ export function RunsView() {
       ) : (
         <RunsTable runs={vm.visible} deletingId={vm.deletingId} onDelete={vm.remove} />
       )}
-      <p className="text-xs text-ra-mut">Filas de ejemplo. Solo se pueden eliminar corridas terminadas.</p>
+      {vm.deleteError ? <p role="alert" className="text-xs text-ra-red">{vm.deleteError}</p> : null}
+      <p className="text-xs text-ra-mut">Solo se pueden eliminar corridas terminadas.</p>
     </div>
   );
 }

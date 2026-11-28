@@ -1,48 +1,165 @@
-import { delay } from "@/shared/lib/delay";
-import { createStore } from "@/shared/lib/store";
-import { RUNS } from "../data/runs.seed";
-import { advance } from "./run.rules";
-import type { Run } from "./run.types";
+import { api, apiUrl } from "@/shared/api/client";
+import { scenarioFromApi, type ApiScenario } from "@/shared/api/mappers";
+import { pickNumber } from "@/shared/lib/numbers";
+import type { Scenario } from "@/shared/types/domain";
+import type { Generation, Run, RunStatus } from "./run.types";
 
-const store = createStore<Run[]>("ra.runs", RUNS);
+type ApiGeneration = {
+  gen: number;
+  n_feasible: number;
+  best_r_de: number | null;
+  best_t_mission_min: number | null;
+  best_e_total_wh: number | null;
+  hypervolume: number | null;
+  evaluations: number | null;
+  elapsed_s: number | null;
+  n_front: number | null;
+};
 
-function current() {
-  const now = Date.now();
-  const runs = store.read().map((run) => advance(run, now));
-  store.write(runs);
-  return runs;
+type ApiRun = {
+  id: number;
+  scenario_id: number | null;
+  status: RunStatus;
+  progress: number;
+  error: string | null;
+  created_at: string;
+};
+
+type ApiRunDetail = ApiRun & { params: Record<string, unknown>; latest_generation: ApiGeneration | null };
+
+export const mapGeneration = (g: ApiGeneration): Generation => ({
+  gen: g.gen,
+  nFeasible: g.n_feasible,
+  bestRde: g.best_r_de,
+  bestTime: g.best_t_mission_min,
+  bestEnergy: g.best_e_total_wh,
+  hypervolume: g.hypervolume,
+  evaluations: g.evaluations,
+  elapsedS: g.elapsed_s,
+  nFront: g.n_front,
+});
+
+function toRun(detail: ApiRunDetail, scenario?: Scenario): Run {
+  const { params } = detail;
+  return {
+    id: String(detail.id),
+    scenarioId: detail.scenario_id === null ? undefined : String(detail.scenario_id),
+    scenarioName: scenario?.name ?? (detail.scenario_id === null ? "Escenario eliminado" : `Escenario ${detail.scenario_id}`),
+    scenario: scenario?.config,
+    status: detail.status,
+    progress: detail.progress,
+    error: detail.error ?? undefined,
+    drones: pickNumber(params.n_drones),
+    points: pickNumber(params.n_points),
+    population: pickNumber(params.population_size),
+    generations: pickNumber(params.generations),
+    seed: pickNumber(params.seed),
+    generation: detail.latest_generation?.gen ?? 0,
+    createdAt: detail.created_at,
+  };
 }
 
-export function peekRun(id: string) {
-  return current().find((run) => run.id === id);
+async function scenarioOf(id: number | null) {
+  if (id === null) return undefined;
+  try {
+    return scenarioFromApi(await api<ApiScenario>(`/scenarios/${id}`));
+  } catch {
+    return undefined;
+  }
 }
 
 export async function listRuns() {
-  await delay();
-  return current();
+  const [summaries, scenarios] = await Promise.all([api<ApiRun[]>("/runs"), api<ApiScenario[]>("/scenarios")]);
+  const byId = new Map(scenarios.map((item) => [item.id, scenarioFromApi(item)]));
+  const details = await Promise.all(summaries.map((run) => api<ApiRunDetail>(`/runs/${run.id}`)));
+  return details.map((detail) => toRun(detail, detail.scenario_id === null ? undefined : byId.get(detail.scenario_id)));
 }
 
 export async function getRun(id: string) {
-  await delay();
-  const run = peekRun(id);
-  if (!run) throw new Error("La corrida no existe");
-  return run;
+  const detail = await api<ApiRunDetail>(`/runs/${id}`);
+  return toRun(detail, await scenarioOf(detail.scenario_id));
 }
 
-export async function createRun(input: Omit<Run, "id" | "status" | "generation" | "startedAt">) {
-  await delay(700);
-  const runs = store.read();
-  const id = String(Math.max(0, ...runs.map((run) => Number(run.id))) + 1);
-  store.write([{ ...input, id, status: "running", generation: 0, startedAt: Date.now() }, ...runs]);
-  return id;
+export async function listGenerations(id: string) {
+  return (await api<ApiGeneration[]>(`/runs/${id}/generations`)).map(mapGeneration);
+}
+
+export type CreateRunInput = {
+  scenarioId: number;
+  personId: number;
+  droneIds: number[];
+  cameraIds: number[];
+  drones: number;
+  points: number;
+  population: number;
+  generations: number;
+  crossover: number;
+  eta: number;
+  sigma: number;
+  reservePct: number;
+  separation: number;
+  seed: number;
+  randomFactor: number;
+};
+
+export async function createRun(input: CreateRunInput) {
+  const created = await api<ApiRun>("/runs", {
+    method: "POST",
+    body: {
+      scenario_id: input.scenarioId,
+      person_id: input.personId,
+      drone_ids: input.droneIds,
+      camera_ids: input.cameraIds,
+      n_drones: input.drones,
+      n_points: input.points,
+      population_size: input.population,
+      generations: input.generations,
+      crossover_prob: input.crossover,
+      crossover_eta: input.eta,
+      mutation_sigma: input.sigma,
+      battery_reserve: input.reservePct / 100,
+      min_separation_m: input.separation,
+      seed: input.seed,
+      random_baseline_factor: input.randomFactor,
+    },
+  });
+  return String(created.id);
 }
 
 export async function cancelRun(id: string) {
-  await delay(500);
-  store.write(current().map((run) => (run.id === id && run.status === "running" ? { ...run, status: "cancelled", startedAt: undefined } : run)));
+  await api(`/runs/${id}/cancel`, { method: "POST" });
 }
 
 export async function deleteRun(id: string) {
-  await delay(400);
-  store.write(store.read().filter((run) => run.id !== id));
+  await api(`/runs/${id}`, { method: "DELETE" });
+}
+
+type StreamHandlers = {
+  onGeneration: (generation: Generation) => void;
+  onStatus: (status: RunStatus, progress: number) => void;
+  onDone: (status: RunStatus, error?: string) => void;
+  onFailure: (message: string) => void;
+};
+
+export function openRunStream(id: string, handlers: StreamHandlers) {
+  const source = new EventSource(apiUrl(`/runs/${id}/stream`));
+  const read = (event: Event) => JSON.parse((event as MessageEvent<string>).data);
+
+  source.addEventListener("generation", (event) => handlers.onGeneration(mapGeneration(read(event))));
+  source.addEventListener("status", (event) => {
+    const { status, progress } = read(event);
+    handlers.onStatus(status, progress);
+  });
+  source.addEventListener("done", (event) => {
+    source.close();
+    const { status, error } = read(event);
+    handlers.onDone(status, error ?? undefined);
+  });
+  source.addEventListener("error", (event) => {
+    if (!(event instanceof MessageEvent)) return;
+    source.close();
+    handlers.onFailure(read(event).detail ?? "Se interrumpió el seguimiento de la corrida");
+  });
+
+  return () => source.close();
 }

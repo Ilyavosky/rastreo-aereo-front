@@ -1,25 +1,27 @@
 import { Card } from "@/shared/components/Card";
-import { CONVERGENCE } from "../data/convergence";
 
-type Props = { series: (typeof CONVERGENCE)[number]; fraction: number };
+export type Series = { key: string; label: string; color: string; digits: number; values: (number | null)[] };
 
-const REFERENCE = 26 / 40;
+const W = 390;
+const H = 100;
 
-export function ConvergenceCard({ series, fraction }: Props) {
-  const count = Math.max(1, Math.min(series.points.length, Math.round((fraction / REFERENCE) * series.points.length)));
-  const shown = series.points.slice(0, count);
-  const d = shown.map((v, i) => `${i ? "L" : "M"}${(i * 390 * REFERENCE) / (series.points.length - 1)} ${100 - v * 100}`).join(" ");
-  const value = series.from + (series.final - series.from) * Math.min(1, fraction / REFERENCE);
+export function ConvergenceCard({ series }: { series: Series }) {
+  const known = series.values.flatMap((value, i) => (value === null ? [] : [{ i, value }]));
+  const low = Math.min(...known.map((p) => p.value));
+  const span = Math.max(...known.map((p) => p.value)) - low || 1;
+  const last = known.at(-1)?.value;
+  const steps = Math.max(1, series.values.length - 1);
+  const d = known.map((p, k) => `${k ? "L" : "M"}${(p.i / steps) * W} ${H - 6 - ((p.value - low) / span) * (H - 12)}`).join(" ");
 
   return (
     <Card className="flex flex-col gap-2 p-3.5">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-medium text-ra-mut">{series.label}</h3>
-        <span className="font-mono text-lg font-medium" style={{ color: series.color }}>{value.toFixed(series.digits)}</span>
+        <span className="font-mono text-lg font-medium" style={{ color: series.color }}>{last === undefined ? "—" : last.toFixed(series.digits)}</span>
       </div>
-      <svg viewBox="0 0 390 100" preserveAspectRatio="none" className="h-[88px] w-full" aria-hidden="true">
-        {[0, 1, 2, 3].map((i) => <path key={i} d={`M0 ${2 + i * 32}H390`} stroke="#263643" />)}
-        <path d={d} fill="none" stroke={series.color} strokeWidth={2.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-[88px] w-full" aria-hidden="true">
+        {[0, 1, 2, 3].map((i) => <path key={i} d={`M0 ${2 + i * 32}H${W}`} stroke="#263643" />)}
+        {d ? <path d={d} fill="none" stroke={series.color} strokeWidth={2.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" /> : null}
       </svg>
     </Card>
   );

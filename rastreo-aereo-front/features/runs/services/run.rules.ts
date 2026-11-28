@@ -1,7 +1,5 @@
 import type { Run, RunStatus } from "./run.types";
 
-export const SIMULATED_MS = 16000;
-
 export const STATUS_LABEL: Record<RunStatus, string> = {
   queued: "En cola",
   running: "En curso",
@@ -18,14 +16,8 @@ export const STATUS_COLOR: Record<RunStatus, string> = {
   cancelled: "text-ra-mut",
 };
 
-export function advance(run: Run, now: number): Run {
-  if (run.status !== "running" || !run.startedAt) return run;
-  const fraction = Math.min(1, (now - run.startedAt) / SIMULATED_MS);
-  const generation = Math.floor(fraction * run.generations);
-  return { ...run, generation, status: fraction >= 1 ? "completed" : "running" };
-}
+export const isActive = (run: Pick<Run, "status">) => run.status === "running" || run.status === "queued";
 
-export const progressOf = (run: Run) =>
-  run.status === "completed" ? 100 : Math.round((run.generation / run.generations) * 90);
+export const isFinished = (run: Pick<Run, "status">) => !isActive(run);
 
-export const isFinished = (run: Run) => run.status !== "running" && run.status !== "queued";
+export const progressOf = (run: Pick<Run, "progress">) => Math.round(run.progress * 100);
