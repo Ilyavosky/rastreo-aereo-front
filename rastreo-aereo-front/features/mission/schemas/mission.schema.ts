@@ -11,13 +11,15 @@ const numeric = (min: number, max: number) => atLeast(min).max(max, `Máximo ${m
 
 export const missionSchema = object({
   personId: string().required("Elige una persona"),
-  drones: number().required().min(1, "Agrega al menos un dron a la flota"),
+  droneTypes: number().required().min(1, "Elige al menos un tipo de dron"),
+  cameraTypes: number().required().min(1, "Elige al menos un tipo de cámara"),
+  drones: atLeast(1).integer("Debe ser entero"),
   points: atLeast(1).integer("Debe ser entero"),
   population: atLeast(4).integer("Debe ser entero"),
   generations: atLeast(1).integer("Debe ser entero"),
-  crossover: numeric(0, 1),
+  crossover: numeric(0.01, 1),
   eta: numeric(1, 100),
-  sigma: numeric(0, 1),
+  sigma: numeric(0.001, 0.99),
   reserve: numeric(0, 90),
   separation: numeric(0, 1000),
   seed: numeric(0, 999999999).integer("Debe ser entero"),

@@ -26,6 +26,7 @@ export function RunPanel({ form }: { form: MissionForm }) {
         <span className="text-[13px] font-medium text-ra-teal">{genes} genes por individuo</span>
         <span className="text-[11px] text-ra-mut">D = {form.total} · D·K·4 + 2·D · {evaluations} evaluaciones</span>
       </div>
+      {form.failure ? <p role="alert" className="text-xs text-ra-red">{form.failure}</p> : null}
       <div className="mt-auto flex flex-col pt-2">
         <AppButton fullWidth onPress={form.start} isPending={form.isStarting}>
           {form.isStarting ? null : <Play className="size-4" />} Iniciar optimización
