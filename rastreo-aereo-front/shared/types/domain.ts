@@ -26,30 +26,43 @@ export type Scenario = {
   config: ScenarioConfig;
 };
 
+export type SizeClass = "small" | "medium" | "large";
+
 export type Drone = {
   id: string;
   name: string;
+  manufacturer: string;
+  model: string;
+  sizeClass: SizeClass;
+  massKg: number;
   batteryWh: number;
   vMin: number;
   vMax: number;
   hMin: number;
   hMax: number;
-  vVertical?: number;
-  pBaseW?: number;
-  cDrag?: number;
-  cAltitude?: number;
+  vVertical: number;
+  pBaseW: number;
+  cDrag: number;
+  cAltitude: number;
+  aMaxMs2: number;
+  accelEfficiency: number;
+  datasheetUrl?: string;
   active: boolean;
+  displacementRangeKm: number;
+  bestRangeSpeedMs: number;
 };
 
 export type Camera = {
   id: string;
   name: string;
   modality: "optical" | "thermal";
-  fovDeg: number;
+  focalLengthMm: number;
+  sensorWidthMm: number;
   widthPx: number;
-  powerW?: number;
-  batteryWh?: number;
-  maxRangeM?: number;
+  powerW: number;
+  batteryWh: number;
+  maxRangeM: number;
+  fovDeg: number;
   active: boolean;
 };
 
@@ -57,6 +70,10 @@ export type Person = {
   id: string;
   name: string;
   posture: "standing" | "sitting" | "lying";
+  ageGroup: "child" | "teen" | "adult" | "senior";
+  build: "slim" | "average" | "heavy";
+  heightM: number;
+  bodyWidthM: number;
   criticalDimM: number;
   pxMinOptical: number;
   pxMinThermal: number;
