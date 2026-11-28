@@ -22,11 +22,11 @@ export function useCatalogForm(kind: CatalogKind, item: CatalogItem | undefined,
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const result = await validateWithYup(catalogSchema(kind, Boolean(item)), values);
+    const result = await validateWithYup(catalogSchema(kind), values);
     if (!result.ok) return setErrors(result.errors);
     setSaving(true);
     try {
-      await saveCatalogItem(kind, result.values as Record<string, unknown>, item?.id);
+      await saveCatalogItem(kind, result.values as Record<string, unknown>, item);
       onSaved();
     } catch (error) {
       setFailure(error instanceof Error ? error.message : "No se pudo guardar");

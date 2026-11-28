@@ -20,7 +20,7 @@ export function CatalogForm({ kind, item, onCancel, onSaved }: Props) {
           field.options ? (
             <FormSelect key={field.key} label={field.label} value={values[field.key]} options={field.options} error={errors[field.key]} onChange={(v) => setValue(field.key, v)} />
           ) : (
-            <FormInput key={field.key} label={field.label} required={!(item && field.optionalOnEdit)} placeholder={field.placeholder} value={values[field.key]} error={errors[field.key]} onChange={(v) => setValue(field.key, v)} />
+            <FormInput key={field.key} label={field.label} required={!field.optional} placeholder={field.placeholder} value={values[field.key]} error={errors[field.key]} onChange={(v) => setValue(field.key, v)} />
           ),
         )}
       </div>

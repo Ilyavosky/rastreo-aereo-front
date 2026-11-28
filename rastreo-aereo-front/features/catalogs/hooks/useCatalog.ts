@@ -10,12 +10,19 @@ export function useCatalog(kind: CatalogKind) {
   const resource = useResource(load);
   const [form, setForm] = useState<{ item?: CatalogItem }>();
   const [deletingId, setDeletingId] = useState<string>();
+  const [deleteError, setDeleteError] = useState("");
 
   const remove = async (id: string) => {
     setDeletingId(id);
-    await deleteCatalogItem(kind, id);
-    setDeletingId(undefined);
-    resource.reload();
+    setDeleteError("");
+    try {
+      await deleteCatalogItem(kind, id);
+      resource.reload();
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : "No se pudo eliminar");
+    } finally {
+      setDeletingId(undefined);
+    }
   };
 
   return {
@@ -25,6 +32,7 @@ export function useCatalog(kind: CatalogKind) {
     openEdit: (item: CatalogItem) => setForm({ item }),
     closeForm: () => setForm(undefined),
     deletingId,
+    deleteError,
     remove,
   };
 }
