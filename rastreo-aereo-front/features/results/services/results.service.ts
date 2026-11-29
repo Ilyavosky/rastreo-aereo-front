@@ -4,7 +4,8 @@ import type { Point, ScenarioConfig } from "@/shared/types/domain";
 
 export type Metrics = { rde: number; time: number; energy: number };
 export type ProfileId = "best_detection" | "balanced" | "lowest_consumption";
-export type Summary = Metrics & { id: number; feasible: boolean; explored: number; detected: number };
+export type Summary = Metrics & { id: number; feasible: boolean; explored: number; detected: number; detectionOverExplored: number };
+export type Adjustment = { key: string; label: string; unit: string; requested: number; applied: number };
 export type RowKind = "ga" | "grid" | "random";
 export type Row = Metrics & { id: string; label: string; short: string; kind: RowKind; profile?: ProfileId; feasible: boolean };
 
@@ -13,6 +14,8 @@ export type Results = {
   baselines: Record<string, Summary>;
   pareto: Summary[];
   rows: Row[];
+  feasible: boolean;
+  adjustments: Adjustment[];
 };
 
 export type FlightDrone = {
@@ -50,11 +53,14 @@ type ApiSummary = {
   e_total_wh: number;
   area_explored_pct: number;
   area_detected_pct: number;
+  detection_over_explored_pct: number;
 };
 
 type ApiComparison = { method: string; feasible: boolean; r_de: number; t_mission_min: number; e_total_wh: number };
 
 type ApiResults = {
+  feasible: boolean;
+  adjustments: Record<string, { requested: number; applied: number }>;
   profiles: Record<string, ApiSummary>;
   baselines: Record<string, ApiSummary>;
   pareto: ApiSummary[];
@@ -69,7 +75,13 @@ const summary = (s: ApiSummary): Summary => ({
   energy: s.e_total_wh,
   explored: s.area_explored_pct,
   detected: s.area_detected_pct,
+  detectionOverExplored: s.detection_over_explored_pct,
 });
+
+const ADJUSTABLE: Record<string, { label: string; unit: string; scale: number }> = {
+  min_separation_m: { label: "Separación mínima", unit: "m", scale: 1 },
+  battery_reserve: { label: "Reserva de batería", unit: "%", scale: 100 },
+};
 
 function rowOf(item: ApiComparison): Row {
   const metrics = { rde: item.r_de, time: item.t_mission_min, energy: item.e_total_wh, feasible: item.feasible };
@@ -96,6 +108,11 @@ export async function getResults(runId: string): Promise<Results> {
     baselines: Object.fromEntries(Object.entries(raw.baselines).map(([key, value]) => [key, summary(value)])),
     pareto: raw.pareto.map(summary),
     rows: rows.sort((a, b) => order(a) - order(b)),
+    feasible: raw.feasible,
+    adjustments: Object.entries(raw.adjustments ?? {}).flatMap(([key, value]) => {
+      const meta = ADJUSTABLE[key];
+      return meta ? [{ key, label: meta.label, unit: meta.unit, requested: value.requested * meta.scale, applied: value.applied * meta.scale }] : [];
+    }),
   };
 }
 
@@ -140,3 +157,49 @@ export function comparisonNote(ga: Metrics, grid?: Metrics) {
   const energy = ga.energy <= grid.energy ? "menos" : "más";
   return `${detection} El AG usa ${time} tiempo y ${energy} energía.`;
 }
+
+export type ApiManeuver = {
+  drone_index: number;
+  seq: number;
+  kind: "outbound" | "search" | "return";
+  x0: number;
+  y0: number;
+  h0: number;
+  x1: number;
+  y1: number;
+  h1: number;
+  distance_m: number;
+  speed_cruise_ms: number;
+  accel_ms2: number;
+  t_start_s: number;
+  t_end_s: number;
+  energy_base_wh: number;
+  energy_drag_wh: number;
+  energy_climb_wh: number;
+  energy_accel_wh: number;
+  battery_remaining_pct: number;
+};
+
+export const getManeuvers = (runId: string, solutionId: number, droneIndex: number) =>
+  api<ApiManeuver[]>(`/runs/${runId}/solutions/${solutionId}/maneuvers`, { query: { drone_index: droneIndex } });
+
+export type Constraint = { value: number; satisfied: boolean; formula: string };
+
+export type Calculation = {
+  formulas: Record<string, string>;
+  drones: {
+    drone: { name: string };
+    camera: { name: string; modality: string };
+    optics: Record<string, number | boolean>;
+    flight: Record<string, number>;
+    energy: Record<string, number>;
+    constraints: Record<string, Constraint>;
+  }[];
+  separation: Constraint;
+  objectives: Record<string, number>;
+  feasible: boolean;
+  constraint_violation: number;
+};
+
+export const getCalculation = (runId: string, solutionId: number) =>
+  api<Calculation>(`/runs/${runId}/solutions/${solutionId}/calculation`);

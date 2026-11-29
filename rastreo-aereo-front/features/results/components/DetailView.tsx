@@ -5,6 +5,10 @@ import { NavButton } from "@/shared/components/NavButton";
 import { AnimatedNumber } from "@/shared/motion/AnimatedNumber";
 import { useResults } from "../hooks/useResults";
 import { PROFILE_IDS, PROFILE_LABEL } from "../services/results.service";
+import { EmptyState } from "@/shared/components/Feedback";
+import { AdjustmentsNotice } from "./AdjustmentsNotice";
+import { CalculationPanel } from "./CalculationPanel";
+import { ManeuversPanel } from "./ManeuversPanel";
 import { ComparisonTable } from "./ComparisonTable";
 import { DetailMap } from "./DetailMap";
 import { ParetoChart } from "./ParetoChart";
@@ -19,6 +23,8 @@ export function DetailView({ id }: { id: string }) {
       {(current) =>
         !results || (!flights && !current.compact) ? (
           <ResultsSkeleton />
+        ) : !results.profiles[profileId] ? (
+          <EmptyState title="Esta corrida no guardó soluciones">Es una corrida anterior al ajuste automático. Vuelve a ejecutarla desde Misión.</EmptyState>
         ) : (
           <div className={`grid flex-1 gap-4 p-4 ${flights ? "xl:grid-cols-[650px_1fr]" : ""}`}>
             {flights ? <DetailMap trajectory={flights.ga} /> : null}
@@ -29,6 +35,7 @@ export function DetailView({ id }: { id: string }) {
                   <NavButton href={`/corridas/${id}/resultados`} tone="ghost"><ArrowLeft className="size-4" /> Volver a comparación</NavButton>
                 </div>
               </div>
+              <AdjustmentsNotice results={results} />
               <div className="ra-stagger grid gap-2.5 sm:grid-cols-3">
                 {PROFILE_IDS.map((key) => {
                   const profile = results.profiles[key];
@@ -39,12 +46,19 @@ export function DetailView({ id }: { id: string }) {
                       <span className={`text-xs font-semibold ${active ? "text-ra-acc" : "text-ra-mut"}`}>{PROFILE_LABEL[key]}</span>
                       <span className="font-mono text-[28px] font-medium leading-none"><AnimatedNumber value={profile.rde} /> %</span>
                       <span className="font-mono text-xs text-ra-mut">{profile.time.toFixed(1)} min · {profile.energy.toFixed(1)} Wh{profile.feasible ? "" : " · no factible"}</span>
+                      <span className="font-mono text-[11px] text-ra-mut">detectada / explorada {profile.detectionOverExplored.toFixed(1)} %</span>
                     </button>
                   );
                 })}
               </div>
               <ParetoChart results={results} selected={profileId} />
               <ComparisonTable rows={results.rows} selected={profileId} />
+              {current.compact || !results.profiles[profileId] ? null : (
+                <>
+                  <ManeuversPanel runId={id} solutionId={results.profiles[profileId].id} drones={current.drones} />
+                  <CalculationPanel runId={id} solutionId={results.profiles[profileId].id} drones={current.drones} />
+                </>
+              )}
             </div>
           </div>
         )

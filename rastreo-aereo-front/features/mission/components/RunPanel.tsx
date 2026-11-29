@@ -27,6 +27,9 @@ export function RunPanel({ form }: { form: MissionForm }) {
         <span className="text-[13px] font-medium text-ra-teal">{formatInt(genes)} genes por individuo</span>
         <span className="text-[11px] text-ra-mut">D = {formatInt(form.total)} · D·K·4 + 2·D · {formatInt(evaluations)} evaluaciones</span>
       </div>
+      <p className="text-[11px] text-ra-mut">
+        Separación 0 desactiva la restricción. Si el valor pedido no se puede cumplir, el cálculo usa el más cercano alcanzable y lo avisa en los resultados.
+      </p>
       {form.large ? (
         <p className="rounded-lg border border-ra-line bg-background p-3 text-xs text-ra-mut">
           Corrida grande: el algoritmo se calcula completo, pero no se guardan ni se dibujan rutas, mapas ni maniobras. Verás la convergencia, el frente de Pareto y la comparación.

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { ServerWakeNotice } from "@/shared/layout/ServerWakeNotice";
 import { TopBar } from "@/shared/layout/TopBar";
 import "./globals.css";
 
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col">
         <TopBar />
+        <ServerWakeNotice />
         <main className="flex min-h-0 flex-1 flex-col">{children}</main>
       </body>
     </html>
