@@ -54,6 +54,7 @@ function toRun(detail: ApiRunDetail, scenario?: Scenario): Run {
     population: pickNumber(params.population_size),
     generations: pickNumber(params.generations),
     seed: pickNumber(params.seed),
+    compact: params.compact === true,
     generation: detail.latest_generation?.gen ?? 0,
     createdAt: detail.created_at,
   };
@@ -100,6 +101,7 @@ export type CreateRunInput = {
   separation: number;
   seed: number;
   randomFactor: number;
+  compact?: boolean;
 };
 
 export async function createRun(input: CreateRunInput) {
@@ -121,6 +123,7 @@ export async function createRun(input: CreateRunInput) {
       min_separation_m: input.separation,
       seed: input.seed,
       random_baseline_factor: input.randomFactor,
+      compact: input.compact,
     },
   });
   return String(created.id);

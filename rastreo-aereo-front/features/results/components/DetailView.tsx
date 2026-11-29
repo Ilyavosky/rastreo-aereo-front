@@ -17,11 +17,11 @@ export function DetailView({ id }: { id: string }) {
   return (
     <ResultsGate run={run} error={error} isLoading={isLoading} reload={reload} skeleton={<ResultsSkeleton />}>
       {(current) =>
-        !results || !flights ? (
+        !results || (!flights && !current.compact) ? (
           <ResultsSkeleton />
         ) : (
-          <div className="grid flex-1 gap-4 p-4 xl:grid-cols-[650px_1fr]">
-            <DetailMap trajectory={flights.ga} />
+          <div className={`grid flex-1 gap-4 p-4 ${flights ? "xl:grid-cols-[650px_1fr]" : ""}`}>
+            {flights ? <DetailMap trajectory={flights.ga} /> : null}
             <div className="flex min-w-0 flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h1 className="text-xl font-semibold">Resultados · {current.scenarioName}</h1>

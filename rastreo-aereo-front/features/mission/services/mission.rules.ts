@@ -13,4 +13,8 @@ export const DEFAULT_PARAMS = {
   randomFactor: "1.0",
 };
 
+export const COMPACT_ABOVE = 200000;
+
+export const isLargeRun = (drones: number, points: number, population: number) => drones * points * population > COMPACT_ABOVE;
+
 export type ParamKey = keyof typeof DEFAULT_PARAMS;

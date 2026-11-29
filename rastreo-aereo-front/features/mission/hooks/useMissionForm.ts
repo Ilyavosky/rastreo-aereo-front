@@ -7,7 +7,7 @@ import { ensureScenarioId, selectScenario } from "@/features/scenarios/services/
 import { validateWithYup, type FieldErrors } from "@/shared/lib/validation";
 import { missionSchema } from "../schemas/mission.schema";
 import { defaultFleet, fleetKey, fleetSelection } from "../services/fleet";
-import { DEFAULT_PARAMS, type ParamKey } from "../services/mission.rules";
+import { DEFAULT_PARAMS, isLargeRun, type ParamKey } from "../services/mission.rules";
 import type { MissionData } from "./useMission";
 
 export function useMissionForm(data: MissionData) {
@@ -29,6 +29,7 @@ export function useMissionForm(data: MissionData) {
 
   const scenario = data.scenarios.find((s) => s.id === scenarioId) ?? data.selected;
   const selection = fleetSelection(fleet, data.drones, data.cameras);
+  const large = isLargeRun(selection.total, Number(params.points) || 0, Number(params.population) || 0);
 
   const clear = (key: string) => {
     setErrors((e) => ({ ...e, [key]: "" }));
@@ -58,6 +59,7 @@ export function useMissionForm(data: MissionData) {
         separation: v.separation,
         seed: v.seed,
         randomFactor: v.randomFactor,
+        compact: large,
       });
       router.push(`/corridas/${id}`);
     } catch (error) {
@@ -73,6 +75,7 @@ export function useMissionForm(data: MissionData) {
     setPersonId: (id: string) => (setPersonId(id), clear("personId")),
     fleet,
     total: selection.total,
+    large,
     setCount: (droneId: string, cameraId: string, count: number) => (setFleet((f) => ({ ...f, [fleetKey(droneId, cameraId)]: count })), clear("drones")),
     params,
     setParam: (key: ParamKey, value: string) => (setParams((p) => ({ ...p, [key]: value })), clear(key)),

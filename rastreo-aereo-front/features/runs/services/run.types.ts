@@ -27,6 +27,7 @@ export type Run = {
   population: number;
   generations: number;
   seed: number;
+  compact: boolean;
   generation: number;
   createdAt: string;
 };

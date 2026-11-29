@@ -3,6 +3,7 @@
 import { Play } from "lucide-react";
 import { AppButton } from "@/shared/components/AppButton";
 import { FormInput } from "@/shared/components/FormInput";
+import { formatInt } from "@/shared/lib/numbers";
 import type { MissionForm } from "../hooks/useMissionForm";
 import { genesPerIndividual, type ParamKey } from "../services/mission.rules";
 
@@ -23,9 +24,14 @@ export function RunPanel({ form }: { form: MissionForm }) {
       <div className="flex gap-2">{input("reserve", "Reserva batería (%)")}{input("separation", "Separación (m)")}</div>
       <div className="flex gap-2">{input("seed", "Semilla")}{input("randomFactor", "Factor azar")}</div>
       <div className="flex flex-col gap-1.5 rounded-lg border border-ra-line bg-background p-3 font-mono">
-        <span className="text-[13px] font-medium text-ra-teal">{genes} genes por individuo</span>
-        <span className="text-[11px] text-ra-mut">D = {form.total} · D·K·4 + 2·D · {evaluations} evaluaciones</span>
+        <span className="text-[13px] font-medium text-ra-teal">{formatInt(genes)} genes por individuo</span>
+        <span className="text-[11px] text-ra-mut">D = {formatInt(form.total)} · D·K·4 + 2·D · {formatInt(evaluations)} evaluaciones</span>
       </div>
+      {form.large ? (
+        <p className="rounded-lg border border-ra-line bg-background p-3 text-xs text-ra-mut">
+          Corrida grande: el algoritmo se calcula completo, pero no se guardan ni se dibujan rutas, mapas ni maniobras. Verás la convergencia, el frente de Pareto y la comparación.
+        </p>
+      ) : null}
       {form.failure ? <p role="alert" className="text-xs text-ra-red">{form.failure}</p> : null}
       <div className="mt-auto flex flex-col pt-2">
         <AppButton fullWidth onPress={form.start} isPending={form.isStarting}>

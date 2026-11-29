@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { useMemo } from "react";
 import { AppButton } from "@/shared/components/AppButton";
+import { formatInt } from "@/shared/lib/numbers";
 import { Card } from "@/shared/components/Card";
 import { ErrorState } from "@/shared/components/Feedback";
 import { NavButton } from "@/shared/components/NavButton";
@@ -49,7 +50,7 @@ export function RunProgressView({ id }: { id: string }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-[22px] font-semibold">{running ? "Corrida en curso" : `Corrida #${run.id}`}</h1>
-            <p className="text-[13px] text-ra-mut">{run.scenarioName} · {run.drones} drones · {run.points} puntos · semilla {run.seed}</p>
+            <p className="text-[13px] text-ra-mut">{run.scenarioName} · {formatInt(run.drones)} drones · {formatInt(run.points)} puntos · semilla {run.seed}</p>
           </div>
           {running ? (
             <AppButton tone="danger" onPress={cancel} isPending={isCancelling}>
@@ -70,6 +71,13 @@ export function RunProgressView({ id }: { id: string }) {
           <p className="text-xs text-ra-mut">La búsqueda llega hasta 90 %; el resto son las líneas base (cuadrícula y azar).</p>
         </Card>
         {cancelError ? <p role="alert" className="text-xs text-ra-red">{cancelError}</p> : null}
+        {run.compact ? (
+          <Card className="flex flex-1 items-center justify-center p-6">
+            <p className="max-w-md text-center text-sm text-ra-mut">
+              Corrida compacta: el algoritmo se calcula completo, pero por el tamaño no se dibuja mapa ni rutas. Sigue la convergencia a la derecha.
+            </p>
+          </Card>
+        ) : (
         <Card className="flex flex-1 flex-col items-center gap-2 p-3">
           <div className="flex w-full justify-end">
             <MapViewToggle />
@@ -87,12 +95,13 @@ export function RunProgressView({ id }: { id: string }) {
           )}
           <p className="text-[11px] text-ra-mut">Vista previa ilustrativa: las rutas reales se entregan al terminar la corrida.</p>
         </Card>
+        )}
       </div>
       <div className="ra-stagger flex flex-col gap-3">
         {series.map((item) => <ConvergenceCard key={item.key} series={item} />)}
         <Card className="flex justify-between p-3.5">
           <span className="text-xs font-medium text-ra-mut">Soluciones factibles</span>
-          <span className="font-mono text-sm font-medium">{feasible} / {run.population}</span>
+          <span className="font-mono text-sm font-medium">{formatInt(feasible)} / {formatInt(run.population)}</span>
         </Card>
       </div>
     </div>

@@ -17,7 +17,7 @@ export function useResults(id: string) {
   const completed = run?.status === "completed";
 
   const loadFlights = useCallback(async () => {
-    if (!completed) return null;
+    if (!completed || run?.compact) return null;
     const optional = (profile: string) => getTrajectory(id, profile, run?.scenario).catch(() => undefined);
     const [ga, grid, random] = await Promise.all([
       getTrajectory(id, profileId, run?.scenario),
@@ -25,7 +25,7 @@ export function useResults(id: string) {
       optional(`random_${profileId}`),
     ]);
     return { ga, grid, random };
-  }, [id, profileId, completed, run?.scenario]);
+  }, [id, profileId, completed, run?.compact, run?.scenario]);
   const flights = useResource(loadFlights);
 
   return {
