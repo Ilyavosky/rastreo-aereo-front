@@ -11,7 +11,32 @@ export class ApiError extends Error {
   }
 }
 
-type Issue = { loc?: (string | number)[]; msg?: string };
+type Issue = { type?: string; loc?: (string | number)[]; msg?: string; ctx?: Record<string, unknown> };
+
+function describe(issue: Issue) {
+  const ctx = issue.ctx ?? {};
+  switch (issue.type) {
+    case "missing":
+      return "es obligatorio";
+    case "int_parsing":
+    case "int_from_float":
+      return "debe ser un número entero";
+    case "float_parsing":
+      return "debe ser un número";
+    case "greater_than":
+      return `debe ser mayor que ${ctx.gt}`;
+    case "greater_than_equal":
+      return `debe ser al menos ${ctx.ge}`;
+    case "less_than":
+      return `debe ser menor que ${ctx.lt}`;
+    case "less_than_equal":
+      return `debe ser como máximo ${ctx.le}`;
+    case "too_short":
+      return `debe tener al menos ${ctx.min_length} elemento(s)`;
+    default:
+      return String(issue.msg);
+  }
+}
 
 function messageOf(detail: unknown, status: number) {
   if (typeof detail === "string") return detail;
@@ -19,7 +44,7 @@ function messageOf(detail: unknown, status: number) {
     return (detail as Issue[])
       .map((issue) => {
         const field = (issue.loc ?? []).filter((part) => part !== "body").join(".");
-        return field ? `${field}: ${issue.msg}` : String(issue.msg);
+        return field ? `${field}: ${describe(issue)}` : describe(issue);
       })
       .join(" · ");
   }

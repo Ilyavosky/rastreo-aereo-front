@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { AppButton } from "@/shared/components/AppButton";
 import { formatInt } from "@/shared/lib/numbers";
 import { Card } from "@/shared/components/Card";
+import { TriangleAlert } from "lucide-react";
 import { ErrorState } from "@/shared/components/Feedback";
 import { NavButton } from "@/shared/components/NavButton";
 import { MapView } from "@/shared/map/MapView";
@@ -38,7 +39,26 @@ export function RunProgressView({ id }: { id: string }) {
   const series = useMemo(() => seriesOf(generations), [generations]);
   if (error) return <ErrorState message={error} onRetry={reload} />;
   if (isLoading || !run) return <RunProgressSkeleton />;
-  if (run.status === "failed") return <ErrorState message={run.error ?? "La corrida falló"} />;
+  if (run.status === "failed") {
+    return (
+      <div className="flex flex-1 flex-col items-center gap-5 p-8">
+        <div className="flex w-full max-w-xl flex-col gap-1 text-center">
+          <h1 className="text-[22px] font-semibold">Corrida #{run.id} fallida</h1>
+          <p className="text-[13px] text-ra-mut">
+            {run.scenarioName} · {formatInt(run.drones)} drones · {formatInt(run.points)} puntos · población {formatInt(run.population)} · {formatInt(run.generations)} generaciones · semilla {run.seed}
+          </p>
+        </div>
+        <Card className="flex w-full max-w-xl flex-col items-center gap-3 p-6 text-center">
+          <TriangleAlert className="size-8 text-ra-red" />
+          <p role="alert" className="text-sm">{run.error ?? "La corrida falló"}</p>
+        </Card>
+        <div className="flex flex-wrap justify-center gap-3">
+          <NavButton href="/corridas" tone="ghost">Volver a corridas</NavButton>
+          <NavButton href="/mision">Repetir con otros valores</NavButton>
+        </div>
+      </div>
+    );
+  }
 
   const percent = progressOf(run);
   const running = isActive(run);

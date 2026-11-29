@@ -58,6 +58,7 @@ export function ComparisonView({ id }: { id: string }) {
               <MetricBars title="Energía (Wh) · menos es mejor" metric="energy" rows={results.rows} selected={profileId} />
             </div>
             {note ? <p className="text-xs text-ra-yellow">{note}</p> : null}
+            <p className="text-[11px] text-ra-mut">La energía suma base, arrastre, ascenso y aceleración. La cámara se alimenta de su propia batería y se controla aparte. El tiempo de cada dron incluye la parte vertical.</p>
           </div>
         );
       }}

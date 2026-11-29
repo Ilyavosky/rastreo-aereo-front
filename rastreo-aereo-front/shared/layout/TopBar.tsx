@@ -17,7 +17,7 @@ function NavLinks({ pathname }: { pathname: string }) {
   const reduce = useReducedMotion();
 
   return (
-    <nav className="flex items-center gap-4 md:gap-7">
+    <nav className="flex items-center gap-1 md:gap-7">
       {ITEMS.map((item) => {
         const active = pathname.startsWith(`/${item.href.split("/")[1]}`);
         return (
@@ -25,7 +25,7 @@ function NavLinks({ pathname }: { pathname: string }) {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`relative isolate rounded-md px-3 py-[7px] text-[13px] font-medium transition-colors ${
+            className={`relative isolate rounded-md px-2.5 py-[7px] md:px-3 text-[13px] font-medium transition-colors ${
               active ? "text-foreground" : "text-ra-mut hover:text-foreground"
             }`}
           >
@@ -46,10 +46,10 @@ function ActiveLinks() {
 
 export function TopBar() {
   return (
-    <header className="flex h-[60px] shrink-0 items-center gap-7 overflow-x-auto bg-ra-panel px-6">
+    <header className="flex h-[60px] shrink-0 items-center gap-3 overflow-x-auto bg-ra-panel px-3 md:gap-7 md:px-6">
       <div className="flex items-center gap-2.5">
         <Drone className="size-6 text-ra-acc" aria-hidden="true" />
-        <span className="text-[17px] font-semibold">RastroAéreo</span>
+        <span className="hidden text-[17px] font-semibold sm:inline">RastroAéreo</span>
       </div>
       <Suspense fallback={<NavLinks pathname="" />}>
         <ActiveLinks />
