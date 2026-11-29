@@ -16,10 +16,10 @@ export const missionSchema = object({
   population: atLeast(4).integer("Debe ser entero"),
   generations: atLeast(1).integer("Debe ser entero"),
   crossover: numeric(0.01, 1),
-  eta: numeric(1, 100),
+  eta: atLeast(1),
   sigma: numeric(0.001, 0.99),
   reserve: numeric(0, 90),
-  separation: numeric(0, 1000),
+  separation: atLeast(0),
   seed: numeric(0, 999999999).integer("Debe ser entero"),
-  randomFactor: numeric(0, 10),
+  randomFactor: atLeast(0),
 });
