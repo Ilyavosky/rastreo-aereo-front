@@ -56,6 +56,7 @@ export function CalculationPanel({ runId, solutionId, drones }: { runId: string;
               {check("Batería", item.constraints.battery)}
               {check("Cámara", item.constraints.camera)}
               {check("Frenado", item.constraints.stop)}
+              {item.constraints.forbidden && check("Zonas prohibidas", item.constraints.forbidden)}
               {check("Separación entre drones", data.separation)}
               <Row label="Razón R_de (%)" value={num(data.objectives.r_de)} formula={f.r_de} />
               <Row label="Detectada / explorada (%)" value={num(data.objectives.detection_over_explored_pct)} formula={f.detection_over_explored_pct} />
