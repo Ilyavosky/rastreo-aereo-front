@@ -42,6 +42,7 @@ export function ComparisonView({ id }: { id: string }) {
                   <Pill key={key} active={key === profileId} onClick={() => setProfileId(key)}>{PROFILE_LABEL[key]}</Pill>
                 ))}
                 <span className="w-2" />
+                {current.compact ? null : <NavButton href={`/corridas/${id}/resultados/recorrido`} tone="ghost">Ver recorrido</NavButton>}
                 <NavButton href={`/corridas/${id}/resultados/detalle`} tone="ghost"><ChartScatter className="size-4" /> {current.compact ? "Ver Pareto y tabla" : "Ver rutas y Pareto"}</NavButton>
               </div>
             </div>

@@ -168,6 +168,8 @@ export type ApiManeuver = {
   x1: number;
   y1: number;
   h1: number;
+  z0: number | null;
+  z1: number | null;
   distance_m: number;
   speed_cruise_ms: number;
   accel_ms2: number;

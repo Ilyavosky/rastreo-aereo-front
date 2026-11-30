@@ -32,6 +32,7 @@ export function DetailView({ id }: { id: string }) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h1 className="text-xl font-semibold">Resultados · {current.scenarioName}</h1>
                 <div className="flex gap-2">
+                  {current.compact ? null : <NavButton href={`/corridas/${id}/resultados/recorrido`} tone="ghost">Ver recorrido (x, y, z, v)</NavButton>}
                   <NavButton href={`/corridas/${id}/resultados`} tone="ghost"><ArrowLeft className="size-4" /> Volver a comparación</NavButton>
                 </div>
               </div>
