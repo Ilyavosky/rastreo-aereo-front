@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { apiUrl } from "@/shared/api/client";
 
-const SLOW_AFTER_MS = 3000;
+const SLOW_AFTER_MS = 6000;
 
 export function ServerWakeNotice() {
   const [waking, setWaking] = useState(false);
