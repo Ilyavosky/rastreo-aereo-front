@@ -17,16 +17,16 @@ export function FleetPanel({ data, form }: { data: MissionData; form: MissionFor
         <h3 className="text-xs font-medium text-ra-mut">Flota</h3>
         <span aria-live="polite" className="font-mono text-xs font-medium text-ra-teal">{form.total} {form.total === 1 ? "dron" : "drones"}</span>
       </div>
-      <ul className="divide-y divide-ra-line rounded-lg border border-ra-line">
+      <ul className="max-h-60 divide-y divide-ra-line overflow-y-auto overscroll-contain rounded-lg border border-ra-line">
         {data.drones.map((drone) => {
           const open = drone.id === openId;
           const subtotal = data.cameras.reduce((sum, camera) => sum + (form.fleet[fleetKey(drone.id, camera.id)] ?? 0), 0);
           const Chevron = open ? ChevronDown : ChevronRight;
           return (
             <li key={drone.id}>
-              <button type="button" aria-expanded={open} onClick={() => setOpenId(open ? "" : drone.id)} className="flex w-full cursor-pointer items-center gap-2 px-2.5 py-2.5 text-left">
+              <button type="button" aria-expanded={open} onClick={() => setOpenId(open ? "" : drone.id)} className="flex w-full cursor-pointer items-center gap-2 px-2.5 py-1.5 text-left">
                 <Chevron className="size-4 shrink-0 text-ra-mut" aria-hidden="true" />
-                <span className="flex-1 text-[13px] font-medium">{drone.name}</span>
+                <span className="flex-1 truncate text-[13px] font-medium">{drone.name}</span>
                 <span className={`font-mono text-xs ${subtotal ? "" : "text-ra-mut"}`}>{subtotal}</span>
               </button>
               {open ? (
